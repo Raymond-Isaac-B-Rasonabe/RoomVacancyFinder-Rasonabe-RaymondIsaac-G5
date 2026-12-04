@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone as dj_timezone
 from django.views.decorators.http import require_POST
@@ -42,36 +43,60 @@ def search(request):
             results.append(r)
     results.sort(key=lambda r: (r.room.building.name, r.room.floor, r.room.name, r.slot_start))
 
+    has_filters = any(request.GET.get(k) for k in ("building", "floor", "room_type", "date", "time"))
+    aircon_count = sum(1 for r in results if r.room_type == VacancyReport.RoomType.AIRCON)
+    open_count = len(results) - aircon_count
+
     return render(request, "search.html", {
-        "form": form, "results": results, "day": day, "at": at,
+        "form": form,
+        "results": results,
+        "day": day,
+        "at": at,
+        "has_filters": has_filters,
+        "aircon_count": aircon_count,
+        "open_count": open_count,
     })
 
 
 @role_required("student", "staff")
 def report_create(request):
-    form = ReportForm(request.POST or None)
+    form = ReportForm(request.POST or None, user=request.user)
     if request.method == "POST":
         if form.is_valid():
-            report = form.save(commit=False)
-            report.reporter = request.user
-            report.save()
+            with transaction.atomic():
+                report = form.save(commit=False)
+                report.reporter = request.user
+                report.save()
             messages.success(request, "Report submitted.")
             return redirect("dashboard_redirect")
         messages.error(request, "Please fix the errors below.")
-    return render(request, "form.html", {"form": form, "title": "Report a room"})
+    return render(request, "form.html", {
+        "form": form,
+        "title": "Report a room",
+        "subtitle": "Share whether a classroom is vacant or occupied (8:00 AM – 7:00 PM).",
+        "submit_label": "Submit report",
+        "cancel_url": "dashboard_redirect",
+    })
 
 
 @role_required("student", "staff")
 def report_edit(request, pk):
     report = get_object_or_404(VacancyReport, pk=pk, reporter=request.user)   # own reports only
-    form = ReportForm(request.POST or None, instance=report)
+    form = ReportForm(request.POST or None, instance=report, user=request.user)
     if request.method == "POST":
         if form.is_valid():
-            form.save()
+            with transaction.atomic():
+                form.save()
             messages.success(request, "Report updated.")
             return redirect("dashboard_redirect")
         messages.error(request, "Please fix the errors below.")
-    return render(request, "form.html", {"form": form, "title": "Edit report"})
+    return render(request, "form.html", {
+        "form": form,
+        "title": "Edit report",
+        "subtitle": f"Updating your report for {report.room}.",
+        "submit_label": "Save changes",
+        "cancel_url": "dashboard_redirect",
+    })
 
 
 @login_required

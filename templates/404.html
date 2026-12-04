@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found · Classroom Vacancy Finder{% endblock %}
+
+{% block content %}
+<section class="card card-narrow" style="text-align: center;">
+  <span class="badge badge-neutral" style="margin-bottom: 0.75rem;">Error 404</span>
+  <h1>Page not found</h1>
+  <p class="page-subtitle" style="margin-bottom: 1.35rem;">
+    The page or room report you're looking for doesn't exist or may have been removed.
+  </p>
+  <div class="form-actions" style="justify-content: center;">
+    <a class="btn" href="{% url 'dashboard_redirect' %}">Go to dashboard</a>
+    <a class="btn btn-ghost" href="{% url 'search' %}">Find vacant rooms</a>
+  </div>
+</section>
+{% endblock %}

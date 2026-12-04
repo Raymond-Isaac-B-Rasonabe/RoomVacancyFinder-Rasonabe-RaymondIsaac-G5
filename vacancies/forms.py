@@ -3,6 +3,8 @@ from django import forms
 from django.utils import timezone
 from .models import Building, Room, VacancyReport
 
+OVERLAP_MSG = "You already have a report for this room during an overlapping time slot."
+
 
 class SearchForm(forms.Form):
     building = forms.ModelChoiceField(
@@ -10,7 +12,11 @@ class SearchForm(forms.Form):
         required=False,
         empty_label="All buildings",
     )
-    floor = forms.IntegerField(required=False, min_value=0)
+    floor = forms.IntegerField(
+        required=False,
+        min_value=0,
+        widget=forms.NumberInput(attrs={"placeholder": "Any floor"}),
+    )
     room_type = forms.ChoiceField(
         choices=[("", "Any type")] + list(VacancyReport.RoomType.choices),
         required=False,
@@ -23,6 +29,7 @@ class SearchForm(forms.Form):
         required=False,
         widget=forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
     )
+
 
 class ReportForm(forms.ModelForm):
     date_mode = forms.ChoiceField(
@@ -48,16 +55,19 @@ class ReportForm(forms.ModelForm):
         help_texts = {"date": "Only used if you chose “Choose a date”."}
         widgets = {
             "date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
-            "slot_start": forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
-            "slot_end": forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
+            "slot_start": forms.TimeInput(format="%H:%M", attrs={"type": "time", "min": "08:00", "max": "19:00"}),
+            "slot_end": forms.TimeInput(format="%H:%M", attrs={"type": "time", "min": "08:00", "max": "19:00"}),
+            "notes": forms.TextInput(attrs={"placeholder": "Optional — e.g. AC working, quiet, power outlets available"}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
         super().__init__(*args, **kwargs)
         self.fields["date"].required = False
         self.fields["room"].queryset = Room.objects.filter(
             building__is_active=True, is_accessible=True
         ).select_related("building")
+        self.fields["room"].empty_label = "Select a room..."
         if self.instance.pk:                     # editing: show the saved date
             self.initial["date_mode"] = "manual"
 
@@ -79,4 +89,19 @@ class ReportForm(forms.ModelForm):
                 raise forms.ValidationError("Start time must be before end time.")
             if start < time(8, 0) or end > time(19, 0):
                 raise forms.ValidationError("Times must be between 8:00 AM and 7:00 PM.")
+
+            room = data.get("room")
+            day = data.get("date")
+            if self.user and room and day:
+                overlaps = VacancyReport.objects.filter(
+                    reporter=self.user,
+                    room=room,
+                    date=day,
+                    slot_start__lt=end,
+                    slot_end__gt=start,
+                )
+                if self.instance.pk:
+                    overlaps = overlaps.exclude(pk=self.instance.pk)
+                if overlaps.exists():
+                    raise forms.ValidationError(OVERLAP_MSG)
         return data

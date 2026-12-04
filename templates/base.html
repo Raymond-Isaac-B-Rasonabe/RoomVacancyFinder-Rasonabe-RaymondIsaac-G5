@@ -4,39 +4,58 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Classroom Vacancy Finder{% endblock %}</title>
-<style>
-    body { margin: 0; font-family: system-ui, sans-serif; background: #f7f4ea; color: #1f2a24; }
-    nav { display: flex; gap: 1rem; align-items: center; padding: 0.75rem 1.5rem; background: #2f4f3e; }
-    nav a { color: #f4f1e8; text-decoration: none; }
-    nav .brand { margin-right: auto; font-weight: bold; }
-    nav form { margin: 0; }
-    main { max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
-    label { display: block; font-weight: bold; }
-    input[type="checkbox"], input[type="radio"] { width: auto; margin-bottom: 0; }
-    form ul { list-style: none; padding: 0; margin: 0 0 0.75rem; }
-    button { padding: 0.5rem 1rem; border: 0; border-radius: 4px; background: #f2b705; cursor: pointer; }
-    .errorlist { color: #c8402f; }
-    .error { color: #c8402f; }
-    .success { color: #2e7d4f; }
-  </style>
+  {% include "_styles.html" %}
 </head>
 <body>
-  <nav>
-    <span class="brand">Classroom Finder</span>
-    {% if user.is_authenticated %}
-      <a href="{% url 'dashboard_redirect' %}">Dashboard</a>
-      <a href="{% url 'search' %}">Find rooms</a>
-  {% if user.role != "admin" %}<a href="{% url 'report_create' %}">Report a room</a>{% endif %}
-      <a href="{% url 'profile' %}">Profile</a>
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
-{% else %}
-      <a href="{% url 'login' %}">Log in</a>
-      <a href="{% url 'signup' %}">Sign up</a>
-{% endif %}
-  </nav>
-  <main>
-    {% for m in messages %}<p class="{{ m.tags }}">{{ m }}</p>{% endfor %}
+  <header class="site-header">
+    <nav class="nav-inner" aria-label="Main navigation">
+      <a class="brand" href="{% if user.is_authenticated %}{% url 'dashboard_redirect' %}{% else %}{% url 'login' %}{% endif %}">
+        <span class="brand-mark" aria-hidden="true">CF</span>
+        <span>Classroom Finder</span>
+      </a>
+
+      <div class="nav-links">
+        {% with current=request.resolver_match.url_name %}
+          {% if user.is_authenticated %}
+            <a class="nav-link{% if current == 'user_dashboard' or current == 'admin_dashboard' %} active{% endif %}"
+               href="{% url 'dashboard_redirect' %}">Dashboard</a>
+            <a class="nav-link{% if current == 'search' %} active{% endif %}"
+               href="{% url 'search' %}">Find rooms</a>
+            {% if user.role != "admin" %}
+              <a class="nav-link{% if current == 'report_create' or current == 'report_edit' %} active{% endif %}"
+                 href="{% url 'report_create' %}">Report a room</a>
+            {% endif %}
+            <a class="nav-link{% if current == 'profile' or current == 'profile_edit' %} active{% endif %}"
+               href="{% url 'profile' %}">Profile</a>
+            <form class="nav-logout" method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button type="submit">Log out</button>
+            </form>
+          {% else %}
+            <a class="nav-link{% if current == 'login' %} active{% endif %}" href="{% url 'login' %}">Log in</a>
+            <a class="nav-link{% if current == 'signup' %} active{% endif %}" href="{% url 'signup' %}">Sign up</a>
+          {% endif %}
+        {% endwith %}
+      </div>
+    </nav>
+  </header>
+
+  <main class="site-main">
+    {% if messages %}
+      <div class="messages" role="status" aria-live="polite">
+        {% for m in messages %}
+          <p class="alert {{ m.tags }}">{{ m }}</p>
+        {% endfor %}
+      </div>
+    {% endif %}
+
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="site-footer">
+    Classroom Vacancy Finder &middot; Campus room availability reported by students and staff
+  </footer>
+
+  {% block extra_js %}{% endblock %}
 </body>
 </html>

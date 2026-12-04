@@ -1,24 +1,128 @@
 {% extends "base.html" %}
-{% block content %}
-<h1>Admin dashboard</h1>
-<p>Registered users: {{ user_count }} · <a href="/admin/">Manage buildings and rooms</a></p>
+{% block title %}Admin Dashboard · Classroom Vacancy Finder{% endblock %}
 
-<h2>All vacancy reports</h2>
-<table>
-  <tr><th>Room</th><th>Status</th><th>Time slot</th><th>Reporter</th><th></th></tr>
-  {% for r in reports %}
-  <tr>
-    <td>{{ r.room }}</td>
-    <td>{% if r.is_vacant %}Vacant{% else %}Occupied{% endif %}</td>
-    <td>{{ r.slot_start|time:"g:i A" }} – {{ r.slot_end|time:"g:i A" }}</td>
-    <td>{{ r.reporter.username }}</td>
-    <td>
-      <form method="post" action="{% url 'report_delete' r.pk %}" style="display:inline"
-            onsubmit="return confirm('Delete this report?')">{% csrf_token %}<button>Delete</button></form>
-    </td>
-  </tr>
-  {% empty %}
-  <tr><td colspan="5">No reports yet.</td></tr>
-  {% endfor %}
-</table>
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Admin dashboard</h1>
+    <p class="page-subtitle">Monitor live campus reports and manage buildings and rooms.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{% url 'search' %}">Find rooms</a>
+    <a class="btn btn-secondary" href="/admin/">Manage buildings &amp; rooms</a>
+  </div>
+</div>
+
+<section class="stats-grid" aria-label="Campus overview">
+  <div class="stat-card">
+    <div class="stat-label">Registered users</div>
+    <div class="stat-value">{{ user_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active buildings</div>
+    <div class="stat-value">{{ building_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Accessible rooms</div>
+    <div class="stat-value">{{ room_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Vacant today</div>
+    <div class="stat-value accent-green">{{ vacant_today_count }}</div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Recent vacancy reports</h2>
+    <form class="inline-filter" method="get">
+      <div class="filter-item">
+        <label for="admin-building">Building</label>
+        <select id="admin-building" name="building">
+          <option value="">All buildings</option>
+          {% for b in buildings %}
+            <option value="{{ b.pk }}"{% if selected_building == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-item">
+        <label for="admin-status">Status</label>
+        <select id="admin-status" name="status">
+          <option value="">All statuses</option>
+          <option value="vacant"{% if selected_status == "vacant" %} selected{% endif %}>Vacant</option>
+          <option value="occupied"{% if selected_status == "occupied" %} selected{% endif %}>Occupied</option>
+        </select>
+      </div>
+      <button type="submit" class="btn-sm">Filter</button>
+      {% if has_filters %}
+        <a class="btn btn-ghost btn-sm" href="{% url 'admin_dashboard' %}">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Room</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Time slot</th>
+          <th>Reporter</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+          <tr>
+            <td class="date-cell">{{ r.date|date:"M j, Y" }}</td>
+            <td>
+              <div class="room-name">{{ r.room }}</div>
+              {% if r.notes %}
+                <div class="room-note">{{ r.notes }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge {% if r.room_type == 'aircon' %}badge-aircon{% else %}badge-open{% endif %}">
+                {{ r.get_room_type_display }}
+              </span>
+            </td>
+            <td>
+              {% if r.is_vacant %}
+                <span class="badge badge-vacant">Vacant</span>
+              {% else %}
+                <span class="badge badge-occupied">Occupied</span>
+              {% endif %}
+            </td>
+            <td class="time-slot">{{ r.slot_start|time:"g:i A" }} &ndash; {{ r.slot_end|time:"g:i A" }}</td>
+            <td>{{ r.reporter.username }}</td>
+            <td>
+              <div class="row-actions">
+                <form method="post" action="{% url 'report_delete' r.pk %}"
+                      onsubmit="return confirm('Delete this report?')">
+                  {% csrf_token %}
+                  <button class="btn-danger-ghost btn-sm" type="submit">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <strong>No reports found</strong>
+                {% if has_filters %}
+                  Try clearing the filters above to view all submitted reports.
+                {% else %}
+                  Reports submitted by students and staff will appear here.
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

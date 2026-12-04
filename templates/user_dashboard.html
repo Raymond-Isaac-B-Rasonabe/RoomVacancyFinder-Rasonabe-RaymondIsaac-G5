@@ -1,24 +1,96 @@
 {% extends "base.html" %}
-{% block content %}
-<h1>Welcome, {{ user.first_name|default:user.username }}</h1>
-<p><a href="{% url 'search' %}">Find a vacant room</a> · <a href="{% url 'report_create' %}">Report a room</a></p>
+{% block title %}Dashboard · Classroom Vacancy Finder{% endblock %}
 
-<h2>My reports</h2>
-<table>
-  <tr><th>Room</th><th>Status</th><th>Time slot</th><th></th></tr>
-  {% for r in reports %}
-  <tr>
-    <td>{{ r.room }}</td>
-    <td>{% if r.is_vacant %}Vacant{% else %}Occupied{% endif %}</td>
-    <td>{{ r.slot_start|time:"g:i A" }} – {{ r.slot_end|time:"g:i A" }}</td>
-    <td>
-      <a href="{% url 'report_edit' r.pk %}">Edit</a>
-      <form method="post" action="{% url 'report_delete' r.pk %}" style="display:inline"
-            onsubmit="return confirm('Delete this report?')">{% csrf_token %}<button>Delete</button></form>
-    </td>
-  </tr>
-  {% empty %}
-  <tr><td colspan="4">No reports yet.</td></tr>
-  {% endfor %}
-</table>
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+    <p class="page-subtitle">Track the classroom reports you've shared or search for a free room nearby.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{% url 'search' %}">Find a vacant room</a>
+    <a class="btn" href="{% url 'report_create' %}">+ Report a room</a>
+  </div>
+</div>
+
+<section class="stats-grid" aria-label="Your report summary">
+  <div class="stat-card">
+    <div class="stat-label">My reports</div>
+    <div class="stat-value">{{ total_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Marked vacant</div>
+    <div class="stat-value accent-green">{{ vacant_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Marked occupied</div>
+    <div class="stat-value">{{ occupied_count }}</div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>My reports</h2>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Room</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Time slot</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+          <tr>
+            <td class="date-cell">{{ r.date|date:"M j, Y" }}</td>
+            <td>
+              <div class="room-name">{{ r.room }}</div>
+              {% if r.notes %}
+                <div class="room-note">{{ r.notes }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge {% if r.room_type == 'aircon' %}badge-aircon{% else %}badge-open{% endif %}">
+                {{ r.get_room_type_display }}
+              </span>
+            </td>
+            <td>
+              {% if r.is_vacant %}
+                <span class="badge badge-vacant">Vacant</span>
+              {% else %}
+                <span class="badge badge-occupied">Occupied</span>
+              {% endif %}
+            </td>
+            <td class="time-slot">{{ r.slot_start|time:"g:i A" }} &ndash; {{ r.slot_end|time:"g:i A" }}</td>
+            <td>
+              <div class="row-actions">
+                <a class="btn btn-ghost btn-sm" href="{% url 'report_edit' r.pk %}">Edit</a>
+                <form method="post" action="{% url 'report_delete' r.pk %}"
+                      onsubmit="return confirm('Delete this report?')">
+                  {% csrf_token %}
+                  <button class="btn-danger-ghost btn-sm" type="submit">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6">
+              <div class="empty-state">
+                <strong>No reports yet</strong>
+                Spot an open classroom? Use &ldquo;Report a room&rdquo; to help fellow students find a place to study.
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

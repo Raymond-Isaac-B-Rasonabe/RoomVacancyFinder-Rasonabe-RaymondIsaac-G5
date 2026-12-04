@@ -1,5 +1,78 @@
 {% extends "base.html" %}
+{% block title %}{{ title }} · Classroom Vacancy Finder{% endblock %}
+
 {% block content %}
-<h1>{{ title }}</h1>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button>Submit</button></form>
+<section class="card card-narrow">
+  <div class="page-header" style="margin-bottom: 1.1rem;">
+    <div>
+      <h1>{{ title }}</h1>
+      {% if subtitle %}
+        <p class="page-subtitle">{{ subtitle }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    {% for field in form %}
+      <div class="form-field" id="field-{{ field.name }}">
+        {% if field.field.widget.input_type == "checkbox" %}
+          <div class="checkbox-row">
+            {{ field }}
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          </div>
+        {% elif field.field.widget.input_type == "radio" %}
+          <label>{{ field.label }}</label>
+          <div class="radio-group">
+            {{ field }}
+          </div>
+        {% else %}
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        {% endif %}
+
+        {% if field.help_text %}
+          <div class="helptext">{{ field.help_text|safe }}</div>
+        {% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+
+    <div class="form-actions">
+      <button type="submit">{{ submit_label|default:"Submit" }}</button>
+      {% if cancel_url %}
+        <a class="btn btn-ghost" href="{% url cancel_url %}">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if auth_switch %}
+    <div class="form-footer">
+      {{ auth_switch.text }} <a href="{% url auth_switch.url_name %}">{{ auth_switch.link_text }}</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const radios = document.querySelectorAll('input[name="date_mode"]');
+    const dateField = document.getElementById('field-date');
+    if (!radios.length || !dateField) return;
+
+    function syncDateVisibility() {
+      const checked = document.querySelector('input[name="date_mode"]:checked');
+      const isManual = checked && checked.value === 'manual';
+      dateField.classList.toggle('is-hidden', !isManual);
+    }
+
+    radios.forEach(function (radio) {
+      radio.addEventListener('change', syncDateVisibility);
+    });
+    syncDateVisibility();
+  })();
+</script>
 {% endblock %}

@@ -1,10 +1,48 @@
 {% extends "base.html" %}
+{% block title %}My Profile · Classroom Vacancy Finder{% endblock %}
+
 {% block content %}
-<h1>My profile</h1>
-<p>Username: {{ user.username }}</p>
-<p>Name: {{ user.first_name }} {{ user.last_name }}</p>
-<p>Email: {{ user.email }}</p>
-<p>Contact number: {{ user.contact_number|default:"—" }}</p>
-<p>Role: {{ user.get_role_display }}</p>
-<a href="{% url 'profile_edit' %}">Edit profile</a>
+<section class="card card-narrow">
+  <div class="page-header" style="margin-bottom: 1rem;">
+    <div>
+      <h1>My profile</h1>
+      <p class="page-subtitle">Your account information and campus role.</p>
+    </div>
+    <span class="badge badge-neutral">{{ user.get_role_display }}</span>
+  </div>
+
+  <dl class="detail-list">
+    <div class="detail-row">
+      <dt>Username</dt>
+      <dd>{{ user.username }}</dd>
+    </div>
+    <div class="detail-row">
+      <dt>Full name</dt>
+      <dd>{{ user.get_full_name|default:"—" }}</dd>
+    </div>
+    <div class="detail-row">
+      <dt>Email</dt>
+      <dd>{{ user.email|default:"—" }}</dd>
+    </div>
+    <div class="detail-row">
+      <dt>Contact number</dt>
+      <dd>{{ user.contact_number|default:"—" }}</dd>
+    </div>
+    <div class="detail-row">
+      <dt>Role</dt>
+      <dd>{{ user.get_role_display }}</dd>
+    </div>
+    {% if user.role != "admin" %}
+      <div class="detail-row">
+        <dt>Reports shared</dt>
+        <dd>{{ report_count }}</dd>
+      </div>
+    {% endif %}
+  </dl>
+
+  <div class="form-actions">
+    <a class="btn" href="{% url 'profile_edit' %}">Edit profile</a>
+    <a class="btn btn-ghost" href="{% url 'dashboard_redirect' %}">Back to dashboard</a>
+  </div>
+</section>
 {% endblock %}
