@@ -1,23 +1,89 @@
 {% extends "base.html" %}
-{% block content %}
-<h1>Vacant rooms right now</h1>
-<form method="get">
-  {{ form.as_p }}
-  <button>Search</button>
-</form>
+{% block title %}Find Vacant Rooms · Classroom Vacancy Finder{% endblock %}
 
-<table>
-  <tr><th>Room</th><th>Floor</th><th>Type</th><th>Vacant</th><th>Reported by</th></tr>
-  {% for r in results %}
-  <tr>
-    <td>{{ r.room }}</td>
-    <td>{{ r.room.floor }}</td>
-    <td>{{ r.get_room_type_display }}</td>
-    <td>{{ r.slot_start|time:"g:i A" }} – {{ r.slot_end|time:"g:i A" }}</td>
-    <td>{{ r.reporter.username }}</td>
-  </tr>
-  {% empty %}
-  <tr><td colspan="5">No vacant rooms reported right now.</td></tr>
-  {% endfor %}
-</table>
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Vacant rooms</h1>
+    <p class="page-subtitle">
+      Showing reported vacancies for <strong>{{ day|date:"M j, Y" }}</strong>{% if at %} at <strong>{{ at|time:"g:i A" }}</strong>{% endif %}.
+    </p>
+  </div>
+  {% if user.role != "admin" %}
+    <div class="page-actions">
+      <a class="btn" href="{% url 'report_create' %}">+ Report a room</a>
+    </div>
+  {% endif %}
+</div>
+
+<section class="card" aria-label="Search filters">
+  <form method="get">
+    {{ form.non_field_errors }}
+    <div class="filter-grid">
+      {% for field in form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="filter-actions">
+      <button type="submit">Search rooms</button>
+      {% if has_filters %}
+        <a class="btn btn-ghost" href="{% url 'search' %}">Clear filters</a>
+      {% endif %}
+      <div class="filter-meta summary-pills">
+        <span class="badge badge-neutral">{{ results|length }} vacant</span>
+        {% if results %}
+          <span class="badge badge-aircon">{{ aircon_count }} Air-conditioned</span>
+          <span class="badge badge-open">{{ open_count }} Open-windowed</span>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+</section>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Room</th>
+        <th>Floor</th>
+        <th>Type</th>
+        <th>Vacant time</th>
+        <th>Reported by</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in results %}
+        <tr>
+          <td>
+            <div class="room-name">{{ r.room }}</div>
+            {% if r.notes %}
+              <div class="room-note">{{ r.notes }}</div>
+            {% endif %}
+          </td>
+          <td>Floor {{ r.room.floor }}</td>
+          <td>
+            <span class="badge {% if r.room_type == 'aircon' %}badge-aircon{% else %}badge-open{% endif %}">
+              {{ r.get_room_type_display }}
+            </span>
+          </td>
+          <td class="time-slot">{{ r.slot_start|time:"g:i A" }} &ndash; {{ r.slot_end|time:"g:i A" }}</td>
+          <td>{{ r.reporter.username }}</td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="5">
+            <div class="empty-state">
+              <strong>No vacant rooms match your search</strong>
+              Try picking another date, widening your filters, or reporting a free room you spot on campus.
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}
