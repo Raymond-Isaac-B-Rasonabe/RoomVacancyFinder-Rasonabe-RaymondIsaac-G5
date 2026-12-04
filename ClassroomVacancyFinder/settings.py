@@ -22,18 +22,17 @@ load_dotenv(BASE_DIR / ".env")
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-(k$2&flu0vwd_6&cwgj4c1106_bp40m%fbfw3pn7eeu0(@1!=)'
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
+
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = 'django-insecure-(k$2&flu0vwd_6&cwgj4c1106_bp40m%fbfw3pn7eeu0(@1!=)'
 
 ALLOWED_HOSTS = (
     ["*"]
     if DEBUG
     else [host.strip() for host in os.getenv("ALLOWED_HOSTS", "").split(",") if host.strip()]
 )
-
 
 # Application definition
 
