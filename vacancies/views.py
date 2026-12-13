@@ -34,8 +34,8 @@ def search(request):
     reports = reports.order_by("room_id", "-created_at")
 
     results, seen = [], set()
-    for r in reports:                  # newest first
-        if at:                         # with a time, only the latest report per room counts
+    for r in reports:
+        if at:
             if r.room_id in seen:
                 continue
             seen.add(r.room_id)
@@ -81,7 +81,7 @@ def report_create(request):
 
 @role_required("student", "staff")
 def report_edit(request, pk):
-    report = get_object_or_404(VacancyReport, pk=pk, reporter=request.user)   # own reports only
+    report = get_object_or_404(VacancyReport, pk=pk, reporter=request.user)
     form = ReportForm(request.POST or None, instance=report, user=request.user)
     if request.method == "POST":
         if form.is_valid():
