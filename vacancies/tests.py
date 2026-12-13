@@ -77,7 +77,9 @@ class ValidInputTests(VacancyTestBase):
         self.make_report()
         self.client.force_login(self.other)
         resp = self.client.get(reverse("search"), {"date": self.tomorrow.isoformat()})
-        self.assertContains(resp, "Main 201")
+        self.assertContains(resp, "Main")
+        self.assertContains(resp, "Floor 2")
+        self.assertContains(resp, "201")
 
     def test_search_hides_rooms_in_inactive_buildings(self):
         self.make_report()
@@ -85,7 +87,7 @@ class ValidInputTests(VacancyTestBase):
         self.building.save()
         self.client.force_login(self.other)
         resp = self.client.get(reverse("search"), {"date": self.tomorrow.isoformat()})
-        self.assertNotContains(resp, "Main 201")
+        self.assertNotContains(resp, "201")
 
 
 class InvalidInputTests(VacancyTestBase):
@@ -129,6 +131,36 @@ class InvalidInputTests(VacancyTestBase):
     def test_invalid_search_filter_shows_error_not_crash(self):
         resp = self.client.get(reverse("search"), {"floor": "-5"})
         self.assertEqual(resp.status_code, 200)
+
+    def test_report_form_renders_building_dropdown_and_room_building_ids(self):
+        resp = self.client.get(reverse("report_create"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'name="building"')
+        self.assertContains(resp, 'name="floor"')
+        self.assertContains(resp, f'data-building-id="{self.building.pk}"')
+        self.assertContains(resp, f'data-floor="{self.room.floor}"')
+
+    def test_room_not_in_selected_building_is_rejected(self):
+        other_building = Building.objects.create(name="Annex")
+        resp = self.client.post(
+            reverse("report_create"),
+            self.post_data(building=other_building.pk, room=self.room.pk),
+        )
+        self.assertFormError(
+            resp.context["form"], "room", "Selected room does not belong to the chosen building."
+        )
+        self.assertEqual(VacancyReport.objects.count(), 0)
+
+    def test_room_not_on_selected_floor_is_rejected(self):
+        Room.objects.create(building=self.building, floor=3, name="301")
+        resp = self.client.post(
+            reverse("report_create"),
+            self.post_data(building=self.building.pk, floor="3", room=self.room.pk),
+        )
+        self.assertFormError(
+            resp.context["form"], "room", "Selected room is not on the chosen floor."
+        )
+        self.assertEqual(VacancyReport.objects.count(), 0)
 
 
 class LoginRequiredTests(VacancyTestBase):
@@ -205,3 +237,35 @@ class AccessControlTests(VacancyTestBase):
         self.client.force_login(self.admin)
         resp = self.client.get(reverse("user_dashboard"))
         self.assertEqual(resp.status_code, 302)
+
+
+class PasswordChangeTests(TestCase):
+    def test_password_change_requires_login(self):
+        url = reverse("password_change")
+        resp = self.client.get(url)
+        self.assertRedirects(resp, f"{reverse('login')}?next={url}", fetch_redirect_response=False)
+
+    def test_all_roles_can_change_password(self):
+        for role in ("student", "staff", "admin"):
+            user = make_user(f"pw_{role}", role=role)
+            self.client.force_login(user)
+            resp = self.client.post(reverse("password_change"), {
+                "old_password": "Pass12345!x",
+                "new_password1": "NewStrongPass99!",
+                "new_password2": "NewStrongPass99!",
+            })
+            self.assertRedirects(resp, reverse("profile"), fetch_redirect_response=False)
+            user.refresh_from_db()
+            self.assertTrue(user.check_password("NewStrongPass99!"))
+
+    def test_wrong_current_password_is_rejected(self):
+        user = make_user("pw_wrong", role="student")
+        self.client.force_login(user)
+        resp = self.client.post(reverse("password_change"), {
+            "old_password": "WrongPassword!",
+            "new_password1": "NewStrongPass99!",
+            "new_password2": "NewStrongPass99!",
+        })
+        self.assertEqual(resp.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("Pass12345!x"))

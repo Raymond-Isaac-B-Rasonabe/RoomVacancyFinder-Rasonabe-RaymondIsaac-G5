@@ -1,7 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.shortcuts import render, redirect
+from django.urls import reverse_lazy
 from django.utils import timezone as dj_timezone
 from .decorators import role_required
 from .forms import SignUpForm, ProfileForm
@@ -78,6 +79,25 @@ def profile_edit(request):
         "submit_label": "Save changes",
         "cancel_url": "profile",
     })
+
+
+class CustomPasswordChangeView(PasswordChangeView):
+    template_name = "form.html"
+    success_url = reverse_lazy("profile")
+    extra_context = {
+        "title": "Change password",
+        "subtitle": "Enter your current password and choose a new one.",
+        "submit_label": "Update password",
+        "cancel_url": "profile",
+    }
+
+    def form_valid(self, form):
+        messages.success(self.request, "Password updated.")
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        messages.error(self.request, "Please fix the errors below.")
+        return super().form_invalid(form)
 
 
 @role_required("student", "staff")
