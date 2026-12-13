@@ -68,7 +68,7 @@ class ReportForm(forms.ModelForm):
             building__is_active=True, is_accessible=True
         ).select_related("building")
         self.fields["room"].empty_label = "Select a room..."
-        if self.instance.pk:                     # editing: show the saved date
+        if self.instance.pk:
             self.initial["date_mode"] = "manual"
 
     def clean(self):
