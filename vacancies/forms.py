@@ -31,7 +31,25 @@ class SearchForm(forms.Form):
     )
 
 
+class RoomSelect(forms.Select):
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex=subindex, attrs=attrs)
+        if hasattr(value, "instance") and value.instance is not None:
+            option["attrs"]["data-building-id"] = str(value.instance.building_id)
+            option["attrs"]["data-floor"] = str(value.instance.floor)
+        return option
+
+
 class ReportForm(forms.ModelForm):
+    building = forms.ModelChoiceField(
+        queryset=Building.objects.filter(is_active=True).order_by("name"),
+        required=False,
+        empty_label="Select a building...",
+    )
+    floor = forms.ChoiceField(
+        choices=[("", "Select a floor...")],
+        required=False,
+    )
     date_mode = forms.ChoiceField(
         label="Date",
         choices=[("auto", "Today (automatic)"), ("manual", "Choose a date")],
@@ -39,7 +57,7 @@ class ReportForm(forms.ModelForm):
         initial="auto",
     )
 
-    field_order = ["room", "room_type", "is_vacant", "date_mode", "date",
+    field_order = ["building", "floor", "room", "room_type", "is_vacant", "date_mode", "date",
                    "slot_start", "slot_end", "notes"]
 
     class Meta:
@@ -54,6 +72,7 @@ class ReportForm(forms.ModelForm):
         }
         help_texts = {"date": "Only used if you chose “Choose a date”."}
         widgets = {
+            "room": RoomSelect(),
             "date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
             "slot_start": forms.TimeInput(format="%H:%M", attrs={"type": "time", "min": "08:00", "max": "19:00"}),
             "slot_end": forms.TimeInput(format="%H:%M", attrs={"type": "time", "min": "08:00", "max": "19:00"}),
@@ -64,15 +83,30 @@ class ReportForm(forms.ModelForm):
         self.user = user
         super().__init__(*args, **kwargs)
         self.fields["date"].required = False
-        self.fields["room"].queryset = Room.objects.filter(
+        rooms = Room.objects.filter(
             building__is_active=True, is_accessible=True
         ).select_related("building")
+        self.fields["room"].queryset = rooms
         self.fields["room"].empty_label = "Select a room..."
+        floors = sorted(set(rooms.values_list("floor", flat=True)))
+        self.fields["floor"].choices = [("", "Select a floor...")] + [
+            (str(f), f"Floor {f}") for f in floors
+        ]
         if self.instance.pk:
             self.initial["date_mode"] = "manual"
+            self.initial["building"] = self.instance.room.building_id
+            self.initial["floor"] = str(self.instance.room.floor)
 
     def clean(self):
         data = super().clean()
+        building = data.get("building")
+        floor = data.get("floor")
+        room = data.get("room")
+        if building and room and room.building_id != building.pk:
+            self.add_error("room", "Selected room does not belong to the chosen building.")
+        if floor and room and str(room.floor) != str(floor):
+            self.add_error("room", "Selected room is not on the chosen floor.")
+
         mode = data.get("date_mode")
         if mode == "auto":
             data["date"] = timezone.localdate()

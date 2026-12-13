@@ -74,5 +74,104 @@
     });
     syncDateVisibility();
   })();
+
+  (function () {
+    const buildingSelect = document.querySelector('select[name="building"]');
+    const floorSelect = document.querySelector('select[name="floor"]');
+    const roomSelect = document.querySelector('select[name="room"]');
+    if (!buildingSelect || !floorSelect || !roomSelect) return;
+
+    const allRoomOptions = Array.from(roomSelect.options)
+      .filter(function (opt) { return opt.value !== ''; })
+      .map(function (opt) {
+        return {
+          value: opt.value,
+          text: opt.text,
+          buildingId: opt.dataset.buildingId || '',
+          floor: opt.dataset.floor || ''
+        };
+      });
+
+    function syncRoomOptions() {
+      const selectedBuilding = buildingSelect.value;
+      const selectedFloor = floorSelect.value;
+      const previousRoom = roomSelect.value;
+
+      roomSelect.innerHTML = '';
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      if (!selectedBuilding) {
+        placeholder.textContent = 'Select a building first...';
+      } else if (!selectedFloor) {
+        placeholder.textContent = 'Select a floor first...';
+      } else {
+        placeholder.textContent = 'Select a room...';
+      }
+      roomSelect.appendChild(placeholder);
+
+      if (!selectedBuilding || !selectedFloor) {
+        roomSelect.disabled = true;
+        return;
+      }
+
+      const matching = allRoomOptions.filter(function (opt) {
+        return opt.buildingId === selectedBuilding && opt.floor === selectedFloor;
+      });
+
+      matching.forEach(function (opt) {
+        const el = document.createElement('option');
+        el.value = opt.value;
+        el.textContent = opt.text;
+        el.dataset.buildingId = opt.buildingId;
+        el.dataset.floor = opt.floor;
+        if (opt.value === previousRoom) {
+          el.selected = true;
+        }
+        roomSelect.appendChild(el);
+      });
+
+      roomSelect.disabled = false;
+    }
+
+    function syncFloorOptions() {
+      const selectedBuilding = buildingSelect.value;
+      const previousFloor = floorSelect.value;
+
+      floorSelect.innerHTML = '';
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = selectedBuilding ? 'Select a floor...' : 'Select a building first...';
+      floorSelect.appendChild(placeholder);
+
+      if (!selectedBuilding) {
+        floorSelect.disabled = true;
+        syncRoomOptions();
+        return;
+      }
+
+      const floors = Array.from(new Set(
+        allRoomOptions
+          .filter(function (opt) { return opt.buildingId === selectedBuilding; })
+          .map(function (opt) { return opt.floor; })
+      )).sort(function (a, b) { return Number(a) - Number(b); });
+
+      floors.forEach(function (floor) {
+        const el = document.createElement('option');
+        el.value = floor;
+        el.textContent = 'Floor ' + floor;
+        if (floor === previousFloor) {
+          el.selected = true;
+        }
+        floorSelect.appendChild(el);
+      });
+
+      floorSelect.disabled = false;
+      syncRoomOptions();
+    }
+
+    buildingSelect.addEventListener('change', syncFloorOptions);
+    floorSelect.addEventListener('change', syncRoomOptions);
+    syncFloorOptions();
+  })();
 </script>
 {% endblock %}
