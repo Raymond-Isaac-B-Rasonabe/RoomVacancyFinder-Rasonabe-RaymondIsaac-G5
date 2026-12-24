@@ -5,8 +5,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone as dj_timezone
 from django.views.decorators.http import require_POST
 from accounts.decorators import role_required
-from .forms import ReportForm, SearchForm
-from .models import VacancyReport
+from .forms import OVERLAP_MSG, ReportForm, SearchForm
+from .models import Room, VacancyReport
 
 
 @login_required
@@ -30,6 +30,8 @@ def search(request):
         reports = reports.filter(room_type=data["room_type"])
     if at:
         reports = reports.filter(slot_start__lte=at, slot_end__gte=at)
+    elif day == dj_timezone.localdate():
+        reports = reports.filter(slot_end__gt=dj_timezone.localtime().time())
 
     reports = reports.order_by("room_id", "-created_at")
 
@@ -58,15 +60,32 @@ def search(request):
     })
 
 
+def _save_locked(form, reporter=None):
+    with transaction.atomic():
+        room = Room.objects.select_for_update().get(pk=form.cleaned_data["room"].pk)
+        overlaps = VacancyReport.overlapping_reports(
+            reporter=reporter or form.instance.reporter,
+            room=room,
+            date=form.cleaned_data["date"],
+            slot_start=form.cleaned_data["slot_start"],
+            slot_end=form.cleaned_data["slot_end"],
+            exclude_pk=form.instance.pk,
+        )
+        if overlaps.exists():
+            form.add_error(None, OVERLAP_MSG)
+            return False
+        report = form.save(commit=False)
+        if reporter is not None:
+            report.reporter = reporter
+        report.save()
+        return True
+
+
 @role_required("student", "staff")
 def report_create(request):
     form = ReportForm(request.POST or None, user=request.user)
     if request.method == "POST":
-        if form.is_valid():
-            with transaction.atomic():
-                report = form.save(commit=False)
-                report.reporter = request.user
-                report.save()
+        if form.is_valid() and _save_locked(form, reporter=request.user):
             messages.success(request, "Report submitted.")
             return redirect("dashboard_redirect")
         messages.error(request, "Please fix the errors below.")
@@ -84,9 +103,7 @@ def report_edit(request, pk):
     report = get_object_or_404(VacancyReport, pk=pk, reporter=request.user)
     form = ReportForm(request.POST or None, instance=report, user=request.user)
     if request.method == "POST":
-        if form.is_valid():
-            with transaction.atomic():
-                form.save()
+        if form.is_valid() and _save_locked(form):
             messages.success(request, "Report updated.")
             return redirect("dashboard_redirect")
         messages.error(request, "Please fix the errors below.")
