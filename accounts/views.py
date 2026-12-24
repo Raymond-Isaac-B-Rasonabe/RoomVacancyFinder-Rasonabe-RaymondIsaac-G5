@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import LoginView, PasswordChangeView
+from django.contrib.auth.views import LoginView, LogoutView, PasswordChangeView
 from django.shortcuts import render, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone as dj_timezone
@@ -48,6 +48,12 @@ class CustomLoginView(LoginView):
     def form_invalid(self, form):
         messages.error(self.request, "Invalid username or password.")
         return super().form_invalid(form)
+
+
+class CustomLogoutView(LogoutView):
+    def post(self, request, *args, **kwargs):
+        messages.success(request, "You have been logged out.")
+        return super().post(request, *args, **kwargs)
 
 
 @login_required

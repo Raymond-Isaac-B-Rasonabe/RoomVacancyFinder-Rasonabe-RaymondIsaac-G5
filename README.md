@@ -6,11 +6,11 @@ Finding a free room gets harder as enrollment grows, especially during brownouts
 
 ## Deployment
 
-**Live site:** [paste your Render URL here, e.g. https://your-app.onrender.com]
+**Live site:** https://roomvacancyfinder-rasonabe-raymondisaac.onrender.com
 
 The site runs on Render's free tier, so it sleeps when idle. The first load after a pause can take a minute.
 
-**Sample data:** buildings, rooms and vacancy reports are loaded for these dates: [list the dates that have reports]. Choose one of those dates in the search form to see results.
+**Sample data:** buildings, rooms and vacancy reports are loaded in Supabase. Choose a date with reports in the search form (or submit a new report) to see results.
 
 ### Test accounts
 
@@ -18,8 +18,8 @@ These are test accounts for grading only. The passwords are not used anywhere el
 
 | Role | Username | Password |
 |---|---|---|
-| Admin | [admin test username] | [admin test password] |
-| Student | [student test username] | [student test password] |
+| Admin | `superadmin` | `1@Rsuccondeez@1` |
+| Student | `Hello` | `1@Rsuccondeez@1` |
 
 ## Core feature: Vacancy Reporting and Search
 
@@ -30,9 +30,9 @@ These are test accounts for grading only. The passwords are not used anywhere el
 
 How it works:
 
-1. A student or staff member opens **Report a room**, picks a room, the room type, whether it is vacant, the date (today automatically, or a chosen date) and a time slot between 8:00 AM and 7:00 PM.
+1. A student or staff member opens **Report a room**, picks a building, floor and room, the room type, whether it is vacant, the date (today automatically, or a chosen date) and a time slot between 8:00 AM and 7:00 PM.
 2. The report is saved to PostgreSQL (Supabase) and linked to the user who created it.
-3. Any logged-in user opens **Find rooms** and filters by building, floor, room type, date and time.
+3. Any logged-in user opens **Find rooms** and filters by building, floor, room type, date and time. Results list building, floor, room, room type, vacant time and reporter.
 4. Reporters manage their reports from their dashboard. Admins see all reports on the admin dashboard.
 
 Rooms in inactive buildings (for example laboratory-only buildings or buildings under renovation) and inaccessible rooms can't be reported or searched.
@@ -42,7 +42,7 @@ Rooms in inactive buildings (for example laboratory-only buildings or buildings 
 - Account registration with validation and hashed passwords
 - Login and logout with error and success messages
 - Role-based dashboards (student/staff and admin)
-- User profile (view and edit your own details)
+- User profile (view and edit your own details, and change password for all roles)
 
 ## Hardening
 
@@ -159,7 +159,7 @@ accounts/                  custom user model, roles, registration, login, dashbo
 vacancies/                 buildings, rooms, vacancy reports, search, tests
 templates/                 Django templates
 ClassroomVacancyFinder/    project settings and URL configuration
-docs/                      project reports and the Final SRS (PDF)
+docs/                      project reports (PDF) and the Final SRS (DOCX)
 build.sh                   Render build script
 ```
 
