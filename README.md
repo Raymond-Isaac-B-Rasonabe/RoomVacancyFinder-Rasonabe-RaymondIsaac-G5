@@ -19,7 +19,7 @@ These are test accounts for grading only. The passwords are not used anywhere el
 | Role | Username | Password |
 |---|---|---|
 | Admin | `superadmin` | `1@Rsuccondeez@1` |
-| Student | `Hello` | `1@Rsuccondeez@1` |
+| Student | `hello` | `1@Rsuccondeez@1` |
 
 ## Core feature: Vacancy Reporting and Search
 
