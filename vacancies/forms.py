@@ -127,15 +127,19 @@ class ReportForm(forms.ModelForm):
             room = data.get("room")
             day = data.get("date")
             if self.user and room and day:
-                overlaps = VacancyReport.objects.filter(
+                overlaps = VacancyReport.overlapping_reports(
                     reporter=self.user,
                     room=room,
                     date=day,
-                    slot_start__lt=end,
-                    slot_end__gt=start,
+                    slot_start=start,
+                    slot_end=end,
+                    exclude_pk=self.instance.pk,
                 )
-                if self.instance.pk:
-                    overlaps = overlaps.exclude(pk=self.instance.pk)
                 if overlaps.exists():
                     raise forms.ValidationError(OVERLAP_MSG)
         return data
+
+    def _post_clean(self):
+        if self.errors:
+            return
+        super()._post_clean()
