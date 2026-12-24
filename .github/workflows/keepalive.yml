@@ -1,0 +1,14 @@
+name: Keep Render and Supabase Alive
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /health/ endpoint
+        run: |
+          curl -fsS --max-time 90 --retry 2 --retry-delay 10 https://roomvacancyfinder-rasonabe-raymondisaac.onrender.com/health/

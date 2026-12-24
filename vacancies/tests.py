@@ -269,3 +269,8 @@ class PasswordChangeTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         user.refresh_from_db()
         self.assertTrue(user.check_password("Pass12345!x"))
+
+    def test_health_endpoint_returns_ok(self):
+        resp = self.client.get(reverse("health"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.content, b"ok")
